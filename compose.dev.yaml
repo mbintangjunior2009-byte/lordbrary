@@ -1,46 +1,29 @@
-# compose.dev.yaml – development overrides.
-# Usage: docker compose -f compose.yaml -f compose.dev.yaml up -d
-name: perpusmassaid
+# compose.dev.yaml – development overrides (laptop).
+# Usage: docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 
 services:
     app:
         build:
-            # Build context points straight to the Sail runtime directory so
-            # it finds its own php.ini / start-container / supervisord.conf.
-            # The source code is bind-mounted at runtime via `volumes:` below.
-            context: ./src/vendor/laravel/sail/runtimes/8.2
-            dockerfile: Dockerfile
-            args:
-                WWWGROUP: '${WWWGROUP:-1000}'
-        image: 'sail-8.2/app'
-        extra_hosts:
-            - 'host.docker.internal:host-gateway'
+            context: .
+            dockerfile: docker/Dockerfile
+            target: dev
+        volumes:
+            - ./src:/var/www/html
+            - ./docker/php.ini:/usr/local/etc/php/conf.d/99-app-dev.ini:ro
+        environment:
+            DB_PASSWORD: ${DB_PASSWORD:-password}
+
+    nginx:
+        image: nginx:alpine
         ports:
             - '${APP_PORT:-8080}:80'
-            - '${VITE_PORT:-5173}:${VITE_PORT:-5173}'
-        environment:
-            WWWUSER: '${WWWUSER:-1000}'
-            LARAVEL_SAIL: 1
-            XDEBUG_MODE: '${SAIL_XDEBUG_MODE:-off}'
-            XDEBUG_CONFIG: '${SAIL_XDEBUG_CONFIG:-client_host=host.docker.internal}'
-            IGNITION_LOCAL_SITES_PATH: '${PWD}'
         volumes:
-            - './src:/var/www/html'
-            - './docker/php.ini:/etc/php/8.2/cli/conf.d/99-app.ini'
-        networks:
-            - sail
-        depends_on:
-            mysql:
-                condition: service_healthy
+            - ./src:/var/www/html:ro
+            - ./docker/nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
 
     mysql:
         ports:
             - '${FORWARD_DB_PORT:-3306}:3306'
-
-networks:
-    sail:
-        driver: bridge
-
-volumes:
-    sail-mysql:
-        driver: local
+        environment:
+            MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-password}
+            MYSQL_PASSWORD: ${DB_PASSWORD:-password}

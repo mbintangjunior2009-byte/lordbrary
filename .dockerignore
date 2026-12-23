@@ -6,19 +6,27 @@
 .github
 
 # Local env / secrets
-.env
-.env.*
-!.env.example
+**/.env
+**/.env.*
 
 # Build artifacts that should be re-generated inside the image
-src/node_modules
-src/vendor
+**/node_modules
+**/vendor
 src/public/build
 src/public/hot
 
 # Test / lint output
 src/.phpunit.result.cache
 src/coverage
+
+# Cached manifests from the local machine (rebuilt inside the image)
+src/bootstrap/cache/*.php
+
+# Storage runtime files
+src/storage/logs/*
+src/storage/framework/cache/*
+src/storage/framework/sessions/*
+src/storage/framework/views/*
 
 # IDE and OS artefacts
 .vscode

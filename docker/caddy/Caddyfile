@@ -1,19 +1,14 @@
-# Caddyfile – reverse-proxy to the PHP app container (production / staging).
-# Caddy handles HTTPS automatically via ACME.
+# Caddyfile – reverse proxy di depan nginx (production).
+# Caddy memegang TLS internal; HTTPS ke publik diurus Cloudflare (mode Full).
 {
-    email admin@perpus.example
+    admin off
+    skip_install_trust
+    auto_https disable_redirects
 }
 
-{$CADDY_HOST:localhost} {
-    # Serve built assets directly from the public build volume.
-    root * /var/www/html/public
-
-    # Compress responses.
+https://{$APP_DOMAIN}:{$CADDY_PORT} {
+    tls internal
     encode zstd gzip
-
-    # Pass PHP requests to the app container.
-    php_fastcgi app:9000
-
-    # Serve static files; fallback to PHP.
-    file_server
+    reverse_proxy nginx:80
+    header -Server
 }
