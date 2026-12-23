@@ -159,7 +159,31 @@ jobs:
         run: |
           cat > remote.sh <<'REMOTE'
           set -e
-          export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock
+          UID_N=$(id -u)
+          export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$UID_N}"
+          SOCK="$XDG_RUNTIME_DIR/docker.sock"
+          if [ ! -S "$SOCK" ] && command -v systemctl >/dev/null 2>&1; then
+            systemctl --user start docker 2>/dev/null || true
+            sleep 2
+          fi
+          if [ ! -S "$SOCK" ] && command -v dockerd-rootless.sh >/dev/null 2>&1; then
+            nohup dockerd-rootless.sh > "$HOME/dockerd-rootless.log" 2>&1 &
+            for _ in $(seq 1 20); do [ -S "$SOCK" ] && break; sleep 2; done
+          fi
+          if [ -S "$SOCK" ]; then
+            export DOCKER_HOST="unix://$SOCK"
+          elif [ -S /var/run/docker.sock ]; then
+            unset DOCKER_HOST
+          else
+            echo "Docker daemon tidak ditemukan. Diagnosa:"
+            id
+            ls -ld "$XDG_RUNTIME_DIR" 2>&1 || true
+            ls -l /var/run/docker.sock 2>&1 || true
+            systemctl --user status docker 2>&1 | head -20 || true
+            if [ -f "$HOME/dockerd-rootless.log" ]; then tail -30 "$HOME/dockerd-rootless.log"; fi
+            exit 1
+          fi
+          docker info --format 'Docker server: {{.ServerVersion}}'
           cd ~/app
           DC="docker compose --env-file deploy.env -f compose.yaml -f compose.prod.yaml"
           $DC pull
