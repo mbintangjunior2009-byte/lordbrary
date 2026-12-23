@@ -132,9 +132,19 @@ jobs:
 
       - name: Kirim file ke server
         run: |
-          ssh -i ~/.ssh/id_deploy $SSH_USER@$SSH_HOST 'mkdir -p ~/app'
-          scp -i ~/.ssh/id_deploy deploy.env compose.yaml compose.prod.yaml $SSH_USER@$SSH_HOST:~/app/
-          scp -i ~/.ssh/id_deploy docker/caddy/Caddyfile $SSH_USER@$SSH_HOST:~/app/Caddyfile
+          status=0
+          {
+            ssh -i ~/.ssh/id_deploy $SSH_USER@$SSH_HOST 'mkdir -p ~/app' &&
+            scp -i ~/.ssh/id_deploy deploy.env compose.yaml compose.prod.yaml $SSH_USER@$SSH_HOST:~/app/ &&
+            scp -i ~/.ssh/id_deploy docker/caddy/Caddyfile $SSH_USER@$SSH_HOST:~/app/Caddyfile
+          } > ssh.log 2>&1 || status=$?
+          if [ "$status" -ne 0 ]; then
+            cat ssh.log
+            tr -d '\r' < ssh.log | sed 's/%/%25/g' | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit "$status"
+          fi
 
       - name: Jalankan di server
         run: |
