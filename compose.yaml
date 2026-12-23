@@ -1,0 +1,43 @@
+# compose.yaml – base service definitions shared by dev and prod.
+# Not meant to be used standalone; use compose.dev.yaml or compose.prod.yaml.
+name: perpusmassaid
+
+services:
+    app:
+        build:
+            context: ./src
+            dockerfile: ../docker/app/Dockerfile
+        image: perpusmassaid/app
+        volumes:
+            - ./src:/var/www/html
+            - ./docker/php.ini:/etc/php/8.2/cli/conf.d/99-app.ini
+        networks:
+            - sail
+
+    mysql:
+        image: 'mysql:8.4'
+        ports:
+            - '${FORWARD_DB_PORT:-3306}:3306'
+        environment:
+            MYSQL_ROOT_PASSWORD: '${DB_PASSWORD}'
+            MYSQL_ROOT_HOST: '%'
+            MYSQL_DATABASE: '${DB_DATABASE}'
+            MYSQL_USER: '${DB_USERNAME}'
+            MYSQL_PASSWORD: '${DB_PASSWORD}'
+        volumes:
+            - 'sail-mysql:/var/lib/mysql'
+            - './src/vendor/laravel/sail/database/mysql/create-testing-database.sh:/docker-entrypoint-initdb.d/10-create-testing-database.sh'
+        networks:
+            - sail
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-p${DB_PASSWORD}"]
+            retries: 3
+            timeout: 5s
+
+networks:
+    sail:
+        driver: bridge
+
+volumes:
+    sail-mysql:
+        driver: local

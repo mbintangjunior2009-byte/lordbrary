@@ -1,0 +1,44 @@
+# compose.prod.yaml – production overrides.
+# Usage: docker compose -f compose.yaml -f compose.prod.yaml up -d
+#
+# In production:
+#   • APP_ENV=production, APP_DEBUG=false
+#   • Build assets are pre-built and baked into the nginx image.
+#   • Source code is NOT bind-mounted; a COPY in the Dockerfile is used.
+name: perpusmassaid
+
+services:
+    app:
+        restart: unless-stopped
+        environment:
+            APP_ENV: production
+            APP_DEBUG: 'false'
+
+    nginx:
+        image: perpusmassaid/nginx
+        build:
+            context: ./docker/nginx
+            dockerfile: Dockerfile
+            args:
+                NGINX_CONF: prod.conf
+        restart: unless-stopped
+        ports:
+            - '${APP_PORT:-80}:80'
+        volumes:
+            - 'public-build:/var/www/html/public/build'
+        depends_on:
+            - app
+        networks:
+            - sail
+
+    mysql:
+        restart: unless-stopped
+
+networks:
+    sail:
+        driver: bridge
+
+volumes:
+    public-build:
+    sail-mysql:
+        driver: local

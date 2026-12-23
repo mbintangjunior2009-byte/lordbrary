@@ -1,0 +1,19 @@
+# Caddyfile – reverse-proxy to the PHP app container (production / staging).
+# Caddy handles HTTPS automatically via ACME.
+{
+    email admin@perpus.example
+}
+
+{$CADDY_HOST:localhost} {
+    # Serve built assets directly from the public build volume.
+    root * /var/www/html/public
+
+    # Compress responses.
+    encode zstd gzip
+
+    # Pass PHP requests to the app container.
+    php_fastcgi app:9000
+
+    # Serve static files; fallback to PHP.
+    file_server
+}

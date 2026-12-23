@@ -1,0 +1,31 @@
+# .dockerignore – applied when building images whose context is the repo root.
+# Keep the image small; dev-only paths and local secrets stay out.
+
+# Version control
+.git
+.github
+
+# Local env / secrets
+.env
+.env.*
+!.env.example
+
+# Build artifacts that should be re-generated inside the image
+src/node_modules
+src/vendor
+src/public/build
+src/public/hot
+
+# Test / lint output
+src/.phpunit.result.cache
+src/coverage
+
+# IDE and OS artefacts
+.vscode
+.idea
+**/.DS_Store
+Thumbs.db
+
+# Compose override files (not needed inside the image)
+compose.dev.yaml
+compose.prod.yaml
