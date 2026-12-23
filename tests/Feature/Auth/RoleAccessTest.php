@@ -20,14 +20,19 @@ class RoleAccessTest extends TestCase
     {
         $petugas = User::factory()->petugas()->create();
 
-        $this->actingAs($petugas)->get('/users')->assertForbidden();
-        $this->actingAs($petugas)->get('/users/create')->assertForbidden();
-        $this->actingAs($petugas)->post('/users', [])->assertForbidden();
+        // Access is still denied server-side, but the user is redirected to
+        // the dashboard with a clear error message instead of a raw 403 page.
+        $this->actingAs($petugas)->get('/users')->assertRedirect(route('dashboard', absolute: false))->assertSessionHas('error');
+        $this->actingAs($petugas)->get('/users/create')->assertRedirect(route('dashboard', absolute: false));
+        $this->actingAs($petugas)->post('/users', [])->assertRedirect(route('dashboard', absolute: false));
 
         $target = User::factory()->create();
 
-        $this->actingAs($petugas)->patch("/users/{$target->id}", [])->assertForbidden();
-        $this->actingAs($petugas)->delete("/users/{$target->id}")->assertForbidden();
+        $this->actingAs($petugas)->patch("/users/{$target->id}", [])->assertRedirect(route('dashboard', absolute: false));
+        $this->actingAs($petugas)->delete("/users/{$target->id}")->assertRedirect(route('dashboard', absolute: false));
+
+        // Nothing was actually mutated.
+        $this->assertDatabaseHas('users', ['id' => $target->id]);
     }
 
     public function test_admin_can_access_user_management()

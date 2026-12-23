@@ -45,6 +45,10 @@ const nextLink = props.users.links[props.users.links.length - 1];
                 {{ page.props.flash.success }}
             </div>
 
+            <div v-if="page.props.flash?.error" class="rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800">
+                {{ page.props.flash.error }}
+            </div>
+
             <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <form class="flex w-full max-w-sm items-center gap-2" @submit.prevent="applySearch">
                     <Input v-model="search" type="search" placeholder="Cari nama atau email..." />
