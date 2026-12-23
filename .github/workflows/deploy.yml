@@ -182,9 +182,37 @@ jobs:
           fi
           docker info --format 'Docker server: {{.ServerVersion}}'
           cd ~/app
+          if [ ! -f .env ]; then
+            echo "Membuat ~/app/.env dengan secret acak..."
+            DB_PASS=$(openssl rand -hex 16)
+            APP_KEY="base64:$(openssl rand -base64 32)"
+            APP_URL="https://${APP_DOMAIN}"
+            cat > .env <<EOF
+          APP_NAME="Perpus Massaid"
+          APP_ENV=production
+          APP_DEBUG=false
+          APP_KEY=$APP_KEY
+          APP_URL=$APP_URL
+          LOG_CHANNEL=stderr
+          SESSION_DRIVER=file
+          CACHE_STORE=file
+          QUEUE_CONNECTION=sync
+          DB_PASSWORD=$DB_PASS
+          MYSQL_ROOT_PASSWORD=$DB_PASS
+          MYSQL_PASSWORD=$DB_PASS
+          EOF
+            chmod 600 .env
+          fi
+          echo "Domain: $APP_DOMAIN, port Caddy: $CADDY_PORT"
           DC="docker compose --env-file deploy.env -f compose.yaml -f compose.prod.yaml"
           $DC pull
           $DC up -d --remove-orphans
+          $DC exec -T app php artisan migrate --force
+          users=$($DC exec -T app php artisan tinker --execute='echo App\Models\User::count();' 2>/dev/null | tr -d '[:space:]' || true)
+          if [ "$users" = "0" ]; then
+            echo "Database kosong -> menjalankan seeder..."
+            $DC exec -T app php artisan db:seed --force
+          fi
           $DC ps
           docker image prune -af --filter until=72h
           REMOTE
