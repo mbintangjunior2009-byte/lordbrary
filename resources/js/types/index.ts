@@ -59,3 +59,36 @@ export interface Paginator<T> {
     to: number | null;
     links: PaginatorLinks[];
 }
+
+export interface Category {
+    id: number;
+    name: string;
+    books_count?: number;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface Book {
+    id: number;
+    code: string;
+    title: string;
+    author: string;
+    publisher: string | null;
+    year: number | null;
+    stock: number;
+    category_id: number;
+    category?: Pick<Category, 'id' | 'name'>;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface Member {
+    id: number;
+    code: string;
+    name: string;
+    email: string | null;
+    phone: string | null;
+    address: string | null;
+    created_at: string;
+    updated_at: string;
+}
