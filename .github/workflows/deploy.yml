@@ -152,12 +152,18 @@ jobs:
 
       - name: Kirim file ke server
         run: |
-          status=0
-          {
-            ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_deploy $SSH_USER@$SSH_HOST 'mkdir -p ~/app' &&
-            scp -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_deploy deploy.env compose.yaml compose.prod.yaml $SSH_USER@$SSH_HOST:~/app/ &&
-            scp -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_deploy docker/caddy/Caddyfile $SSH_USER@$SSH_HOST:~/app/Caddyfile
-          } > ssh.log 2>&1 || status=$?
+          status=1
+          for attempt in 1 2 3; do
+            status=0
+            {
+              ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -i ~/.ssh/id_deploy $SSH_USER@$SSH_HOST 'mkdir -p ~/app' &&
+              scp -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -i ~/.ssh/id_deploy deploy.env compose.yaml compose.prod.yaml $SSH_USER@$SSH_HOST:~/app/ &&
+              scp -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -i ~/.ssh/id_deploy docker/caddy/Caddyfile $SSH_USER@$SSH_HOST:~/app/Caddyfile
+            } > ssh.log 2>&1 || status=$?
+            [ "$status" -eq 0 ] && break
+            echo "Percobaan SSH $attempt gagal (exit $status)"
+            sleep 5
+          done
           if [ "$status" -ne 0 ]; then
             cat ssh.log
             msg=$(tail -20 ssh.log | tr -d '\r' | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
@@ -234,8 +240,15 @@ jobs:
           $DC ps
           docker image prune -af --filter until=72h
           REMOTE
-          status=0
-          ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" 'bash -s' < remote.sh > deploy.log 2>&1 || status=$?
+          status=1
+          for attempt in 1 2 3; do
+            status=0
+            ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" 'bash -s' < remote.sh > deploy.log 2>&1 || status=$?
+            [ "$status" -eq 0 ] && break
+            [ "$status" -eq 255 ] || break
+            echo "Percobaan SSH $attempt gagal (exit $status)"
+            sleep 5
+          done
           cat deploy.log
           if [ "$status" -ne 0 ]; then
             msg=$(tail -25 deploy.log | tr -d '\r' | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
