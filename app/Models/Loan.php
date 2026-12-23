@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 class Loan extends Model
 {
@@ -49,5 +50,22 @@ class Loan extends Model
     public function book(): BelongsTo
     {
         return $this->belongsTo(Book::class);
+    }
+
+    /**
+     * Server-side fine for this loan, counted in whole days past the due date
+     * (Rp1.000 per late day) as of the given date (defaults to today).
+     */
+    public function calculateFine(?Carbon $asOf = null): int
+    {
+        $asOf ??= Carbon::today();
+
+        if ($asOf->lessThanOrEqualTo($this->due_at)) {
+            return 0;
+        }
+
+        $lateDays = (int) abs($this->due_at->diffInDays($asOf));
+
+        return max(0, $lateDays) * self::FINE_PER_DAY;
     }
 }

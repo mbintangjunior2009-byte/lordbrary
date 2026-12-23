@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\Loan;
 use App\Models\Member;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -62,6 +63,62 @@ class DatabaseSeeder extends Seeder
                     'email' => sprintf('anggota%d@contoh.test', $i),
                     'phone' => sprintf('08%09d', $i),
                     'address' => sprintf('Jl. Perpustakaan No. %d', $i),
+                ],
+            );
+        }
+
+        $members = Member::orderBy('id')->get();
+        $books = Book::orderBy('id')->get();
+
+        // Five historical loans, two of them returned late with a fine.
+        $history = [
+            ['member' => 0, 'book' => 0, 'borrowed' => 12, 'due' => 5, 'returned' => 2],   // 3 hari telat
+            ['member' => 1, 'book' => 1, 'borrowed' => 11, 'due' => 4, 'returned' => 1],   // 3 hari telat
+            ['member' => 2, 'book' => 2, 'borrowed' => 9, 'due' => 2, 'returned' => 1],     // tepat waktu
+            ['member' => 3, 'book' => 3, 'borrowed' => 20, 'due' => 13, 'returned' => 13],  // tepat waktu
+            ['member' => 4, 'book' => 4, 'borrowed' => 8, 'due' => 1, 'returned' => 0],    // tepat waktu
+        ];
+
+        foreach ($history as $row) {
+            $borrowedAt = today()->subDays($row['borrowed']);
+            $dueAt = $borrowedAt->copy()->addDays(Loan::LOAN_DAYS);
+            $returnedAt = today()->subDays($row['returned']);
+            $lateDays = max(0, (int) abs($dueAt->diffInDays($returnedAt)));
+
+            Loan::updateOrCreate(
+                [
+                    'member_id' => $members[$row['member']]->id,
+                    'book_id' => $books[$row['book']]->id,
+                    'borrowed_at' => $borrowedAt->toDateString(),
+                ],
+                [
+                    'due_at' => $dueAt->toDateString(),
+                    'returned_at' => $returnedAt->toDateString(),
+                    'status' => Loan::STATUS_RETURNED,
+                    'fine_amount' => $lateDays * Loan::FINE_PER_DAY,
+                ],
+            );
+        }
+
+        // Two active borrowings; the corresponding stock is taken from the books.
+        foreach ([[5, 5], [6, 6]] as [$memberIndex, $bookIndex]) {
+            $book = $books[$bookIndex];
+
+            if ($book->stock > 0) {
+                $book->decrement('stock');
+            }
+
+            Loan::updateOrCreate(
+                [
+                    'member_id' => $members[$memberIndex]->id,
+                    'book_id' => $book->id,
+                    'status' => Loan::STATUS_BORROWED,
+                ],
+                [
+                    'borrowed_at' => today()->subDays(2)->toDateString(),
+                    'due_at' => today()->addDays(5)->toDateString(),
+                    'returned_at' => null,
+                    'fine_amount' => 0,
                 ],
             );
         }
