@@ -114,18 +114,16 @@ jobs:
           SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
-          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
+          : > ~/.ssh/known_hosts
           if [ -n "$SSH_KNOWN_HOSTS" ]; then
             printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          else
+          fi
+          if ! ssh-keygen -F "$SSH_HOST" -f ~/.ssh/known_hosts >/dev/null 2>&1; then
+            echo "Host key untuk $SSH_HOST belum ada/cocok di SSH_KNOWN_HOSTS; SSH akan menerimanya otomatis (accept-new)."
             : > ~/.ssh/known_hosts
           fi
-          # Kalau entry known_hosts untuk SSH_HOST belum ada/cocok, ambil langsung dari server.
-          if ! ssh-keygen -F "$SSH_HOST" -f ~/.ssh/known_hosts >/dev/null 2>&1; then
-            ssh-keyscan -t ed25519 "$SSH_HOST" >> ~/.ssh/known_hosts
-          fi
-          ssh-keygen -F "$SSH_HOST" -f ~/.ssh/known_hosts >/dev/null
 
       - name: Buat deploy.env (isinya beda untuk tiap murid)
         run: |
@@ -143,9 +141,9 @@ jobs:
         run: |
           status=0
           {
-            ssh -i ~/.ssh/id_deploy $SSH_USER@$SSH_HOST 'mkdir -p ~/app' &&
-            scp -i ~/.ssh/id_deploy deploy.env compose.yaml compose.prod.yaml $SSH_USER@$SSH_HOST:~/app/ &&
-            scp -i ~/.ssh/id_deploy docker/caddy/Caddyfile $SSH_USER@$SSH_HOST:~/app/Caddyfile
+            ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_deploy $SSH_USER@$SSH_HOST 'mkdir -p ~/app' &&
+            scp -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_deploy deploy.env compose.yaml compose.prod.yaml $SSH_USER@$SSH_HOST:~/app/ &&
+            scp -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_deploy docker/caddy/Caddyfile $SSH_USER@$SSH_HOST:~/app/Caddyfile
           } > ssh.log 2>&1 || status=$?
           if [ "$status" -ne 0 ]; then
             cat ssh.log
@@ -191,7 +189,7 @@ jobs:
           docker image prune -af --filter until=72h
           REMOTE
           status=0
-          ssh -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" 'bash -s' < remote.sh > deploy.log 2>&1 || status=$?
+          ssh -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" 'bash -s' < remote.sh > deploy.log 2>&1 || status=$?
           cat deploy.log
           if [ "$status" -ne 0 ]; then
             msg=$(tail -25 deploy.log | tr -d '\r' | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
