@@ -107,3 +107,13 @@ export interface Loan {
     created_at: string;
     updated_at: string;
 }
+
+export interface RekapLoanRow {
+    date: string;        // YYYY-MM-DD
+    total_loans: number;
+}
+
+export interface RekapFineRow {
+    date: string;        // YYYY-MM-DD
+    total_fines: number;
+}
