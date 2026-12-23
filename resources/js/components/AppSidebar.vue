@@ -5,7 +5,7 @@ import NavUser from '@/components/NavUser.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/vue3';
-import { BookOpen, BookMarked, Folder, LayoutGrid, LibraryBig, Tags, Users } from 'lucide-vue-next';
+import { BookCopy, BookOpen, BookMarked, Folder, LayoutGrid, LibraryBig, Tags, Users } from 'lucide-vue-next';
 import { computed } from 'vue';
 import AppLogo from './AppLogo.vue';
 
@@ -51,6 +51,13 @@ const mainNavItems = computed<SidebarNavItem[]>(() => {
         href: '/members',
         url: '/members',
         icon: BookMarked,
+    });
+
+    items.push({
+        title: 'Kelola Peminjaman',
+        href: '/loans',
+        url: '/loans',
+        icon: BookCopy,
     });
 
     return items;

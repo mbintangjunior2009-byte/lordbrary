@@ -92,3 +92,18 @@ export interface Member {
     created_at: string;
     updated_at: string;
 }
+
+export interface Loan {
+    id: number;
+    member_id: number;
+    book_id: number;
+    borrowed_at: string;
+    due_at: string;
+    returned_at: string | null;
+    status: string;
+    fine_amount: number;
+    member?: Pick<Member, 'id' | 'code' | 'name'>;
+    book?: Pick<Book, 'id' | 'code' | 'title'>;
+    created_at: string;
+    updated_at: string;
+}
