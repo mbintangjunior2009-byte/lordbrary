@@ -149,9 +149,8 @@ jobs:
           } > ssh.log 2>&1 || status=$?
           if [ "$status" -ne 0 ]; then
             cat ssh.log
-            tr -d '\r' < ssh.log | sed 's/%/%25/g' | while IFS= read -r line; do
-              echo "::error::$line"
-            done
+            msg=$(tail -20 ssh.log | tr -d '\r' | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=SSH gagal::$msg"
             exit "$status"
           fi
 
@@ -195,8 +194,7 @@ jobs:
           ssh -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" 'bash -s' < remote.sh > deploy.log 2>&1 || status=$?
           cat deploy.log
           if [ "$status" -ne 0 ]; then
-            tr -d '\r' < deploy.log | sed 's/%/%25/g' | while IFS= read -r line; do
-              echo "::error::$line"
-            done
+            msg=$(tail -25 deploy.log | tr -d '\r' | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=Deploy gagal di server::$msg"
             exit "$status"
           fi
