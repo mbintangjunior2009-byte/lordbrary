@@ -40,6 +40,9 @@ class RegisteredUserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            // Role is never taken from the request: public registration can
+            // only ever create petugas accounts, never admins.
+            'role' => User::ROLE_PETUGAS,
         ]);
 
         event(new Registered($user));

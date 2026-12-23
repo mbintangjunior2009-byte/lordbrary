@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Gate::define('admin', fn (User $user) => $user->isAdmin());
+
+        // Petugas pages manage members and loans; admins keep full access.
+        Gate::define('petugas', fn (User $user) => $user->isAdmin() || $user->isPetugas());
     }
 }
