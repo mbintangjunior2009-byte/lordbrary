@@ -20,6 +20,7 @@ services:
             IGNITION_LOCAL_SITES_PATH: '${PWD}'
         volumes:
             - '.:/var/www/html'
+            - './docker/php.ini:/etc/php/8.2/cli/conf.d/99-app.ini'
         networks:
             - sail
     mysql:
