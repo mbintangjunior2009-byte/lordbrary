@@ -116,7 +116,16 @@ jobs:
           install -m 700 -d ~/.ssh
           echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
-          echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            : > ~/.ssh/known_hosts
+          fi
+          # Kalau entry known_hosts untuk SSH_HOST belum ada/cocok, ambil langsung dari server.
+          if ! ssh-keygen -F "$SSH_HOST" -f ~/.ssh/known_hosts >/dev/null 2>&1; then
+            ssh-keyscan -t ed25519 "$SSH_HOST" >> ~/.ssh/known_hosts
+          fi
+          ssh-keygen -F "$SSH_HOST" -f ~/.ssh/known_hosts >/dev/null
 
       - name: Buat deploy.env (isinya beda untuk tiap murid)
         run: |
@@ -148,7 +157,7 @@ jobs:
 
       - name: Jalankan di server
         run: |
-          ssh -i ~/.ssh/id_deploy $SSH_USER@$SSH_HOST bash -s <<'REMOTE'
+          cat > remote.sh <<'REMOTE'
           set -e
           export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock
           cd ~/app
@@ -158,3 +167,12 @@ jobs:
           $DC ps
           docker image prune -af --filter until=72h
           REMOTE
+          status=0
+          ssh -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" 'bash -s' < remote.sh > deploy.log 2>&1 || status=$?
+          cat deploy.log
+          if [ "$status" -ne 0 ]; then
+            tr -d '\r' < deploy.log | sed 's/%/%25/g' | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit "$status"
+          fi
