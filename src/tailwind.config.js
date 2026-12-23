@@ -13,6 +13,8 @@ export default {
         extend: {
             fontFamily: {
                 sans: ['Instrument Sans', ...defaultTheme.fontFamily.sans],
+                // pixel font – used for brand headings only
+                pixel: ['"Press Start 2P"', 'monospace'],
             },
             borderRadius: {
                 lg: 'var(--radius)',
