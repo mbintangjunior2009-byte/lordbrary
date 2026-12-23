@@ -44,14 +44,21 @@ class DatabaseSeeder extends Seeder
         }
 
         $categories = Category::all();
+        $authors = ['Andrea Hirata', 'Tere Liye', 'Pramoedya Ananta Toer', 'Dewi Lestari', 'Habiburrahman El Shirazy', 'Raditya Dika'];
 
         foreach ($categories as $index => $category) {
             foreach (range(1, 2) as $copy) {
-                Book::factory()->create([
-                    'category_id' => $category->id,
-                    'code' => sprintf('BK-%s%02d', strtoupper(substr(preg_replace('/\s+/', '', $category->name), 0, 3)), ($index + 1) * 10 + $copy),
-                    'title' => sprintf('Buku %s #%d', $category->name, $copy),
-                ]);
+                Book::firstOrCreate(
+                    ['code' => sprintf('BK-%s%02d', strtoupper(substr(preg_replace('/\s+/', '', $category->name), 0, 3)), ($index + 1) * 10 + $copy)],
+                    [
+                        'category_id' => $category->id,
+                        'title' => sprintf('Buku %s #%d', $category->name, $copy),
+                        'author' => $authors[($index + $copy) % count($authors)],
+                        'publisher' => 'Penerbit Nusantara',
+                        'year' => 2000 + $index * 4 + $copy,
+                        'stock' => 4,
+                    ],
+                );
             }
         }
 
@@ -104,11 +111,7 @@ class DatabaseSeeder extends Seeder
         foreach ([[5, 5], [6, 6]] as [$memberIndex, $bookIndex]) {
             $book = $books[$bookIndex];
 
-            if ($book->stock > 0) {
-                $book->decrement('stock');
-            }
-
-            Loan::updateOrCreate(
+            $loan = Loan::firstOrCreate(
                 [
                     'member_id' => $members[$memberIndex]->id,
                     'book_id' => $book->id,
@@ -121,6 +124,10 @@ class DatabaseSeeder extends Seeder
                     'fine_amount' => 0,
                 ],
             );
+
+            if ($loan->wasRecentlyCreated && $book->stock > 0) {
+                $book->decrement('stock');
+            }
         }
     }
 }
