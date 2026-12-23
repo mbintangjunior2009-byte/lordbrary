@@ -140,12 +140,17 @@ jobs:
               exit 1
               ;;
           esac
+          ROOT_DOMAIN="${APP_DOMAIN#app.}"
+          if [ "$ROOT_DOMAIN" = "$APP_DOMAIN" ]; then
+            ROOT_DOMAIN="$APP_DOMAIN"
+          fi
           REPO=${GITHUB_REPOSITORY,,}
           {
             echo "COMPOSE_PROJECT_NAME=${STUDENT_ID:-perpusmassaid}"
             echo "APP_IMAGE=ghcr.io/$REPO-app:$GITHUB_SHA"
             echo "WEB_IMAGE=ghcr.io/$REPO-web:$GITHUB_SHA"
             echo "APP_DOMAIN=$APP_DOMAIN"
+            echo "ROOT_DOMAIN=$ROOT_DOMAIN"
             echo "CADDY_PORT=$CADDY_PORT"
           } > deploy.env
           cat deploy.env
@@ -235,7 +240,8 @@ jobs:
           $DC pull
           $DC up -d --remove-orphans
           $DC exec -T app php artisan migrate --force
-          users=$($DC exec -T app php artisan tinker --execute='echo App\Models\User::count();' 2>/dev/null | tr -d '[:space:]' || true)
+          users=$($DC exec -T app php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Models\User::count();' 2>/dev/null | tr -d '[:space:]' || true)
+          echo "Jumlah user di database: ${users:-tidak diketahui}"
           if [ "$users" = "0" ]; then
             echo "Database kosong -> menjalankan seeder..."
             $DC exec -T app php artisan db:seed --force

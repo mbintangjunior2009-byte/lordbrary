@@ -30,6 +30,7 @@ services:
             - '${CADDY_PORT}:${CADDY_PORT}'
         environment:
             APP_DOMAIN: ${APP_DOMAIN}
+            ROOT_DOMAIN: ${ROOT_DOMAIN}
             CADDY_PORT: ${CADDY_PORT}
         volumes:
             - ./Caddyfile:/etc/caddy/Caddyfile:ro

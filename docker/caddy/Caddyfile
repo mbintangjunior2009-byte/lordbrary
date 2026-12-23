@@ -6,7 +6,7 @@
     auto_https disable_redirects
 }
 
-https://{$APP_DOMAIN}:{$CADDY_PORT} {
+https://{$APP_DOMAIN}:{$CADDY_PORT}, https://{$ROOT_DOMAIN}:{$CADDY_PORT}, https://www.{$ROOT_DOMAIN}:{$CADDY_PORT} {
     tls internal
     encode zstd gzip
     reverse_proxy nginx:80
