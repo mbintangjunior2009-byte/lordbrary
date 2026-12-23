@@ -250,7 +250,7 @@ jobs:
           status=1
           for attempt in 1 2 3; do
             status=0
-            ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" 'bash -s' < remote.sh > deploy.log 2>&1 || status=$?
+            ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" 'cat > ~/app/remote.sh && bash ~/app/remote.sh' < remote.sh > deploy.log 2>&1 || status=$?
             [ "$status" -eq 0 ] && break
             [ "$status" -eq 255 ] || break
             echo "Percobaan SSH $attempt gagal (exit $status)"
