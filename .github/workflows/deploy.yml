@@ -201,6 +201,9 @@ jobs:
           fi
           docker info --format 'Docker server: {{.ServerVersion}}'
           cd ~/app
+          set -a
+          . ./deploy.env
+          set +a
           if [ ! -f .env ]; then
             echo "Membuat ~/app/.env dengan secret acak..."
             DB_PASS=$(openssl rand -hex 16)
