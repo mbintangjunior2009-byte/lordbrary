@@ -92,7 +92,18 @@ jobs:
         run: npm run build
 
       - name: Jalankan test
-        run: php artisan test --stop-on-failure
+        run: |
+          set -o pipefail
+          php artisan test 2>&1 | tee test.log
+
+      - name: Laporkan error test
+        if: failure()
+        run: |
+          if [ -f test.log ]; then
+            tail -n 120 test.log | tr -d '\r' | sed 's/%/%25/g' | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
 
   # ── 3. Deploy ke server (hanya push ke main) ─────────────────────────────
   deploy:
